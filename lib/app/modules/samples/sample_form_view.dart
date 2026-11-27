@@ -1,21 +1,23 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/status_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
-import '../../core/widgets/photo_picker.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/models.dart';
 import 'sample_form_controller.dart';
 
+/// Add sample form: Product, Sampling details, Sampling map, and Seal numbers
+/// with QR scan and photos, styled as section cards with live status tags.
 class SampleFormView extends GetView<SampleFormController> {
   const SampleFormView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return Scaffold(
       extendBody: true,
       body: AmbientBackground(
@@ -23,101 +25,21 @@ class SampleFormView extends GetView<SampleFormController> {
           onTap: () => FocusScope.of(context).unfocus(),
           child: CustomScrollView(
             slivers: [
-              PageHeader(title: 'New sample', subtitle: '${controller.subject.name} · ${controller.subject.subtitle}'),
+              PageHeader(
+                title: 'New sample',
+                subtitle: '${controller.subject.name} · ${controller.subject.subtitle}',
+              ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 120),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
                 sliver: SliverList.list(
                   children: [
-                    _Step(
-                      number: 1,
-                      title: 'What are you sampling?',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          TextField(
-                            controller: controller.productCtrl,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(
-                              hintText: 'Product, e.g. Pepper leaves',
-                              prefixIcon: const Icon(Icons.eco_outlined),
-                              fillColor: scheme.surface,
-                            ),
-                          ),
-                          if (controller.subject.products.length > 1) ...[
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final p in controller.subject.products)
-                                  ActionChip(
-                                    avatar: const Icon(Icons.add_rounded, size: 16),
-                                    label: Text(p),
-                                    onPressed: () => controller.productCtrl.text = p,
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    _Step(
-                      number: 2,
-                      title: 'Why and where?',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const _Label('Reason for sampling'),
-                          _Choices(options: controller.reasons, selected: controller.reason),
-                          const _Label('Sampling location'),
-                          _Choices(options: controller.locations, selected: controller.location),
-                          Obx(
-                            () => controller.location.value == 'Other'
-                                ? Padding(
-                                    padding: const EdgeInsets.only(top: 10),
-                                    child: TextField(
-                                      controller: controller.otherLocationCtrl,
-                                      decoration: InputDecoration(
-                                        hintText: 'Describe the location',
-                                        fillColor: scheme.surface,
-                                      ),
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                          const _Label('Crop status'),
-                          _Choices(options: controller.cropStatuses, selected: controller.cropStatus),
-                          const _Label('Technique (optional)'),
-                          TextField(
-                            controller: controller.techniqueCtrl,
-                            minLines: 2,
-                            maxLines: 4,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(
-                              hintText: 'Tools used, how the composite sample was mixed…',
-                              fillColor: scheme.surface,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    _Step(number: 3, title: 'Sketch the sampling map', child: const _MapPreview()),
-                    _Step(
-                      number: 4,
-                      title: 'Seal numbers',
-                      subtitle: 'One per equally split part. Scan the seal QR or type it in.',
-                      isLast: true,
-                      child: GridView.count(
-                        crossAxisCount: 2,
-                        shrinkWrap: true,
-                        padding: EdgeInsets.zero,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        childAspectRatio: 0.78,
-                        children: [for (final k in SampleKind.values) _SealCard(k)],
-                      ),
-                    ),
+                    _ProductSectionCard(controller: controller),
+                    const SizedBox(height: 14),
+                    _DetailsSectionCard(controller: controller),
+                    const SizedBox(height: 14),
+                    _MapSectionCard(controller: controller),
+                    const SizedBox(height: 14),
+                    _SealsSectionCard(controller: controller),
                   ],
                 ),
               ),
@@ -135,72 +57,133 @@ class SampleFormView extends GetView<SampleFormController> {
           ),
         ),
       ),
+      backgroundColor: theme.scaffoldBackgroundColor,
     );
   }
 }
 
-/// Vertical stepper section: numbered dot + connecting line + content.
-class _Step extends StatelessWidget {
-  const _Step({required this.number, required this.title, required this.child, this.subtitle, this.isLast = false});
+// -----------------------------------------------------------------------------
+// Product section
 
-  final int number;
-  final String title;
-  final String? subtitle;
-  final Widget child;
-  final bool isLast;
+class _ProductSectionCard extends StatelessWidget {
+  const _ProductSectionCard({required this.controller});
+
+  final SampleFormController controller;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return _SectionCard(
+      iconData: Icons.inventory_2_rounded,
+      title: 'Product',
+      trailing: ListenableBuilder(
+        listenable: controller.productCtrl,
+        builder: (context, _) {
+          final filled = controller.productCtrl.text.trim().isNotEmpty;
+          return _StatusTag(
+            title: filled ? 'Done' : 'Required',
+            color: filled ? scheme.primary : AppColors.danger,
+            showCheck: filled,
+          );
+        },
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(colors: [AppColors.primaryBright, AppColors.primaryDeep]),
-                ),
-                child: Text(
-                  '$number',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
-                ),
-              ),
-              if (!isLast)
-                Expanded(
-                  child: Container(
-                    width: 2,
-                    margin: const EdgeInsets.symmetric(vertical: 6),
-                    color: scheme.primary.withValues(alpha: 0.2),
-                  ),
-                ),
-            ],
+          _FieldTitle(title: 'Name of product', isRequired: true),
+          TextField(
+            controller: controller.productCtrl,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              hintText: 'Product, e.g. Pepper leaves',
+              prefixIcon: const Icon(Icons.eco_outlined),
+              fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+            ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+          if (controller.subject.products.length > 1) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final p in controller.subject.products)
+                  ActionChip(
+                    avatar: const Icon(Icons.add_rounded, size: 16),
+                    label: Text(p),
+                    onPressed: () => controller.productCtrl.text = p,
                   ),
-                  if (subtitle != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(subtitle!, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5)),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Sampling details section
+
+class _DetailsSectionCard extends StatelessWidget {
+  const _DetailsSectionCard({required this.controller});
+
+  final SampleFormController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return _SectionCard(
+      iconData: Icons.description_rounded,
+      title: 'Sampling details',
+      trailing: Obx(() {
+        final filled = [
+          controller.reason.value != null,
+          controller.location.value != null,
+          controller.cropStatus.value != null,
+        ].where((v) => v).length;
+        final done = filled == 3;
+        return _StatusTag(
+          title: done ? 'Done' : '$filled/3 filled',
+          color: done ? scheme.primary : scheme.onSurfaceVariant,
+          showCheck: done,
+        );
+      }),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _FieldTitle(title: 'Reason for sampling', isRequired: true),
+          _Choices(options: controller.reasons, selected: controller.reason),
+          const SizedBox(height: 16),
+          const _FieldTitle(title: 'Sampling location', isRequired: true),
+          _Choices(options: controller.locations, selected: controller.location),
+          Obx(
+            () => controller.location.value == 'Other'
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: TextField(
+                      controller: controller.otherLocationCtrl,
+                      decoration: InputDecoration(
+                        hintText: 'Describe the location',
+                        fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                      ),
                     ),
-                  const SizedBox(height: 14),
-                  child,
-                ],
-              ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          const SizedBox(height: 16),
+          const _FieldTitle(title: 'Crop status', isRequired: true),
+          _Choices(options: controller.cropStatuses, selected: controller.cropStatus),
+          const SizedBox(height: 16),
+          const _FieldTitle(title: 'Sampling technique (optional)'),
+          TextField(
+            controller: controller.techniqueCtrl,
+            minLines: 2,
+            maxLines: 4,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              hintText: 'Tools used, how the composite sample was mixed…',
+              fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
             ),
           ),
         ],
@@ -209,23 +192,489 @@ class _Step extends StatelessWidget {
   }
 }
 
-class _Label extends StatelessWidget {
-  const _Label(this.text);
+// -----------------------------------------------------------------------------
+// Sampling map section
 
-  final String text;
+class _MapSectionCard extends StatelessWidget {
+  const _MapSectionCard({required this.controller});
+
+  final SampleFormController controller;
+
+  void _previewMap(BuildContext context, Uint8List bytes) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain)),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Close'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 12, bottom: 8),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontWeight: FontWeight.w700,
-        fontSize: 13,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return _SectionCard(
+      iconData: Icons.map_rounded,
+      title: 'Sampling map',
+      trailing: Obx(() {
+        final hasMap = controller.mapPng.value != null;
+        return _StatusTag(
+          title: hasMap ? 'Done' : 'Optional',
+          color: hasMap ? scheme.primary : scheme.onSurfaceVariant,
+          showCheck: hasMap,
+        );
+      }),
+      child: Obx(() {
+        final png = controller.mapPng.value;
+        if (png == null) {
+          return Material(
+            color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: controller.drawMap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Icon(Icons.draw_rounded, size: 28, color: scheme.primary),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Draw sampling map',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: scheme.primary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Mark the buffer zone and sampling points',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Material(
+              color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _previewMap(context, png),
+                child: SizedBox(
+                  height: 150,
+                  child: Image.memory(png, fit: BoxFit.contain),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _MapActionPill(
+                  iconData: Icons.visibility_rounded,
+                  title: 'View',
+                  color: scheme.primary,
+                  onTap: () => _previewMap(context, png),
+                ),
+                _MapActionPill(
+                  iconData: Icons.edit_rounded,
+                  title: 'Edit',
+                  color: scheme.primary,
+                  onTap: controller.drawMap,
+                ),
+                _MapActionPill(
+                  iconData: Icons.delete_outline_rounded,
+                  title: 'Remove',
+                  color: AppColors.danger,
+                  onTap: () => controller.mapPng.value = null,
+                ),
+              ],
+            ),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Seal numbers section
+
+class _SealsSectionCard extends StatelessWidget {
+  const _SealsSectionCard({required this.controller});
+
+  final SampleFormController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final kinds = SampleKind.values;
+
+    return _SectionCard(
+      iconData: Icons.qr_code_2_rounded,
+      title: 'Seal numbers',
+      trailing: ListenableBuilder(
+        listenable: Listenable.merge(controller.sealCtrls.values.toList()),
+        builder: (context, _) {
+          final hasAny = controller.sealCtrls.values.any((c) => c.text.trim().isNotEmpty);
+          return _StatusTag(
+            title: hasAny ? 'Done' : 'Required',
+            color: hasAny ? scheme.primary : AppColors.danger,
+            showCheck: hasAny,
+          );
+        },
       ),
-    ),
-  );
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'One per equally split part. Scan the seal QR or type it in.',
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _SealTile(kind: kinds[0], controller: controller)),
+              const SizedBox(width: 10),
+              Expanded(child: _SealTile(kind: kinds[1], controller: controller)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _SealTile(kind: kinds[2], controller: controller)),
+              const SizedBox(width: 10),
+              Expanded(child: _SealTile(kind: kinds[3], controller: controller)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SealTile extends StatelessWidget {
+  const _SealTile({required this.kind, required this.controller});
+
+  final SampleKind kind;
+  final SampleFormController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final sealCtrl = controller.sealCtrls[kind]!;
+
+    return Obx(() {
+      final photoPath = controller.sealImages[kind];
+      final hasPhoto = photoPath != null;
+
+      return ListenableBuilder(
+        listenable: sealCtrl,
+        builder: (context, child) {
+          final isDone = sealCtrl.text.trim().isNotEmpty && hasPhoto;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: isDone
+                  ? AppColors.mint.withValues(alpha: 0.25)
+                  : scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDone ? scheme.primary.withValues(alpha: 0.4) : Colors.transparent,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        kind.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: scheme.onSurface,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    if (isDone)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Icon(Icons.check_circle_rounded, size: 18, color: scheme.primary),
+                      ),
+                    Material(
+                      color: scheme.surface,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => controller.scanSeal(kind),
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: Icon(Icons.qr_code_scanner_rounded, size: 18, color: scheme.primary),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: TextField(
+                    controller: sealCtrl,
+                    enableSuggestions: true,
+                    textInputAction: TextInputAction.next,
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      fillColor: Colors.transparent,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                      hintText: 'Seal no.',
+                      hintStyle: TextStyle(
+                        color: scheme.onSurface.withValues(alpha: 0.35),
+                        fontWeight: FontWeight.normal,
+                      ),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Material(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => controller.pickSealImage(kind),
+                    child: SizedBox(
+                      height: 120,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (hasPhoto)
+                            LocalImage(photoPath)
+                          else
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.add_a_photo_outlined, size: 26, color: scheme.primary),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Add photo',
+                                  style: TextStyle(
+                                    color: scheme.primary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          if (hasPhoto)
+                            Positioned(
+                              right: 6,
+                              bottom: 6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.55),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.photo_camera_rounded, size: 12, color: Colors.white),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Retake',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    });
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Shared UI helpers
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.iconData,
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
+
+  final IconData iconData;
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: softShadow(context),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(iconData, color: scheme.primary, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusTag extends StatelessWidget {
+  const _StatusTag({
+    required this.title,
+    required this.color,
+    this.showCheck = false,
+  });
+
+  final String title;
+  final Color color;
+  final bool showCheck;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showCheck) ...[
+            Icon(Icons.check_rounded, size: 12, color: color),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            title,
+            style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FieldTitle extends StatelessWidget {
+  const _FieldTitle({required this.title, this.isRequired = false});
+
+  final String title;
+  final bool isRequired;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text.rich(
+        TextSpan(
+          text: title,
+          children: [
+            if (isRequired)
+              const TextSpan(
+                text: ' *',
+                style: TextStyle(color: AppColors.danger),
+              ),
+          ],
+        ),
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          fontSize: 13,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
 }
 
 class _Choices extends StatelessWidget {
@@ -249,9 +698,10 @@ class _Choices extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: selected.value == o ? scheme.primary : scheme.surface,
+                  color: selected.value == o
+                      ? scheme.primary
+                      : scheme.surfaceContainerHighest.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: softShadow(context),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -278,132 +728,41 @@ class _Choices extends StatelessWidget {
   }
 }
 
-class _MapPreview extends GetView<SampleFormController> {
-  const _MapPreview();
+class _MapActionPill extends StatelessWidget {
+  const _MapActionPill({
+    required this.iconData,
+    required this.title,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData iconData;
+  final String title;
+  final Color color;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Obx(() {
-      final png = controller.mapPng.value;
-      return InkWell(
-        onTap: controller.drawMap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          height: 170,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: softShadow(context),
-            border: png == null ? Border.all(color: scheme.primary.withValues(alpha: 0.25), width: 1.5) : null,
-          ),
-          child: png != null
-              ? Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.memory(png, fit: BoxFit.contain),
-                    ),
-                    const Positioned(
-                      right: 8,
-                      bottom: 8,
-                      child: Chip(avatar: Icon(Icons.edit_rounded, size: 16), label: Text('Redraw')),
-                    ),
-                  ],
-                )
-              : Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: scheme.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Icon(Icons.draw_rounded, size: 28, color: scheme.primary),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Tap to sketch the plot',
-                      style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w800),
-                    ),
-                    Text(
-                      'Mark the buffer zone and sampling points',
-                      style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
-                    ),
-                  ],
-                ),
-        ),
-      );
-    });
-  }
-}
-
-class _SealCard extends GetView<SampleFormController> {
-  const _SealCard(this.kind);
-
-  final SampleKind kind;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return TintCard(
-      color: kind.color,
-      padding: const EdgeInsets.all(10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Material(
+      color: color.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(color: kind.color, shape: BoxShape.circle),
-              ),
+              Icon(iconData, size: 16, color: color),
               const SizedBox(width: 6),
-              Expanded(
-                child: Text(kind.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+              Text(
+                title,
+                style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.bold),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: controller.sealCtrls[kind],
-            style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: 'Seal no.',
-              fillColor: scheme.surface,
-              contentPadding: const EdgeInsets.fromLTRB(12, 10, 0, 10),
-              suffixIcon: IconButton(
-                tooltip: 'Scan',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => controller.scanSeal(kind),
-                icon: Icon(Icons.qr_code_scanner_rounded, color: kind.color, size: 20),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: Obx(() {
-              final path = controller.sealImages[kind];
-              if (path == null) {
-                return AddTile(label: 'Seal photo', onTap: () => controller.pickSealImage(kind));
-              }
-              return GestureDetector(
-                onTap: () => PhotoPicker.preview(path),
-                onLongPress: () => controller.pickSealImage(kind),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: SizedBox.expand(child: LocalImage(path)),
-                ),
-              );
-            }),
-          ),
-        ],
+        ),
       ),
     );
   }

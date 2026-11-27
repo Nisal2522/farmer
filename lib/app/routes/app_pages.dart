@@ -27,6 +27,8 @@ import '../modules/notes/note_editor_controller.dart';
 import '../modules/notes/note_editor_view.dart';
 import '../modules/notes/notes_controller.dart';
 import '../modules/notes/notes_view.dart';
+import '../modules/osp/osp_controller.dart';
+import '../modules/osp/osp_view.dart';
 import '../modules/photos/photos_controller.dart';
 import '../modules/photos/photos_view.dart';
 import '../modules/processing/processing_unit_controller.dart';
@@ -144,6 +146,11 @@ class AppPages {
       name: Routes.leaveApply,
       page: () => const LeaveApplyView(),
       binding: BindingsBuilder.put(() => LeaveApplyController()),
+    ),
+    GetPage(
+      name: Routes.osp,
+      page: () => const OspView(),
+      binding: BindingsBuilder.put(() => OspController()),
     ),
   ];
 }
