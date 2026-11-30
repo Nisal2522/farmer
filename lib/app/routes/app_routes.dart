@@ -28,4 +28,5 @@ abstract class Routes {
   static const newsDetail = '/news/detail';
   static const leave = '/leave';
   static const leaveApply = '/leave/apply';
+  static const osp = '/osp';
 }
