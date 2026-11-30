@@ -18,10 +18,24 @@ class MapEditorController extends GetxController {
   final isLocating = false.obs;
   final me = Rxn<LatLng>();
 
+  /// Two ways to mark corners: tap the map (default) or walk the boundary and
+  /// add your GPS position at each corner. In walk mode map taps are ignored.
+  final walkMode = false.obs;
+
   double get areaHa => LandRecord.polygonAreaM2(corners) / 10000;
   bool get canSave => corners.length >= 3;
 
-  void addAt(LatLng p) => corners.add(toLandPoint(p));
+  void addAt(LatLng p) {
+    if (!walkMode.value) corners.add(toLandPoint(p));
+  }
+
+  void useTapMode() => walkMode.value = false;
+
+  /// Switches to walk mode and adds where you are standing right now.
+  Future<void> useWalkMode() async {
+    walkMode.value = true;
+    await addMyPosition();
+  }
 
   void undo() {
     if (corners.isNotEmpty) corners.removeLast();

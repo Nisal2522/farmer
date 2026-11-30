@@ -11,8 +11,8 @@ enum FarmerFilter {
   audited('Audited'),
   changed('Changed'),
   isNew('New'),
-  selected('Starred'),
-  samples('Sampled');
+  selected('Selected'),
+  samples('Samples');
 
   const FarmerFilter(this.label);
   final String label;

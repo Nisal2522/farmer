@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../core/utils/formatters.dart';
 import '../../core/widgets/action_tile.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
@@ -40,8 +39,7 @@ class FarmerView extends GetView<FarmerController> {
                     Row(
                       children: [
                         HeaderStat('${f.totalAreaHa}', 'hectares'),
-                        HeaderStat('${f.crops.length}', 'crops'),
-                        HeaderStat('${f.certificationDate.year}', 'certified'),
+                        HeaderStat('${f.certificationDate.year}', 'certified', end: true),
                       ],
                     ),
                   ],
@@ -71,50 +69,45 @@ class _Workspace extends GetView<FarmerController> {
 
   @override
   Widget build(BuildContext context) {
-    String count(int n, String one) => n == 0 ? 'None yet' : Fmt.plural(n, one);
     return ActionGrid(
+      childAspectRatio: 1.6,
       children: [
-        ActionTile(
-          icon: Icons.edit_note_rounded,
-          title: 'Audit notes',
-          subtitle: count(f.noteCount, 'note'),
-          count: f.noteCount,
-          onTap: () => controller.open(Routes.notes),
-        ),
-        ActionTile(
-          icon: Icons.science_outlined,
-          title: 'Samples',
-          subtitle: count(f.sampleCount, 'sample'),
-          count: f.sampleCount,
-          onTap: () => controller.open(Routes.samples),
-        ),
-        ActionTile(
-          icon: Icons.photo_library_outlined,
-          title: 'Field photos',
-          subtitle: count(f.photoCount, 'photo'),
-          count: f.photoCount,
-          onTap: () => controller.open(Routes.photos),
-        ),
-        ActionTile(
-          icon: Icons.my_location_rounded,
-          title: 'Location',
-          subtitle: f.location == null ? 'Not captured' : 'Captured ${Fmt.short(f.location!.capturedAt)}',
-          done: f.location != null,
-          onTap: () => controller.open(Routes.location),
-        ),
-        ActionTile(
-          icon: Icons.compare_arrows_rounded,
+        CenteredActionTile(
+          icon: Icons.edit_square,
           title: 'Changes',
-          subtitle: f.changedFieldCount == 0 ? 'No changes' : '${f.changedFieldCount} fields changed',
-          count: f.changedFieldCount,
-          highlight: f.changedFieldCount > 0,
+          subtitle: 'Farmer Changes',
           onTap: () => controller.open(Routes.farmerChanges, arguments: f),
         ),
-        ActionTile(
-          icon: Icons.badge_outlined,
+        CenteredActionTile(
+          icon: Icons.account_box_outlined,
           title: 'Details',
-          subtitle: 'Registration & crops',
+          subtitle: 'Farmer Details',
           onTap: () => controller.open(Routes.farmerDetails, arguments: f),
+        ),
+        CenteredActionTile(
+          icon: Icons.photo_camera_outlined,
+          title: 'Field Photos',
+          subtitle: 'Farmer Field Photos',
+          onTap: () => controller.open(Routes.photos),
+        ),
+        CenteredActionTile(
+          icon: Icons.note_add_outlined,
+          title: 'Audit Notes',
+          subtitle: 'Farmer Audit Notes',
+          onTap: () => controller.open(Routes.notes),
+        ),
+        CenteredActionTile(
+          icon: Icons.pin_drop_outlined,
+          title: 'Point Location',
+          subtitle: 'Farmer Property GPS',
+          onTap: () => controller.open(Routes.location),
+        ),
+        CenteredActionTile(
+          icon: Icons.description_outlined,
+          title: 'Sample Info',
+          subtitle: 'Farmer Sample Info',
+          // Opens the "Add New Sample" form straight away.
+          onTap: () => controller.open(Routes.sampleForm),
         ),
       ],
     );

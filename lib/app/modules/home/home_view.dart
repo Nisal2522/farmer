@@ -107,15 +107,14 @@ class _Header extends GetView<HomeController> {
                     }),
                   ],
                 ),
-                const SizedBox(height: 24),
-                Text(
-                  Fmt.greeting(),
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 14),
-                ),
+                // Keeps the header as tall as it was with the old audit line,
+                // so the photo still shows and the greeting sits at the bottom.
+                const SizedBox(height: 82),
+                Text(Fmt.greeting(), style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 14)),
                 const SizedBox(height: 2),
                 Obx(
                   () => Text(
-                    controller.firstName,
+                    controller.fullName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -127,23 +126,6 @@ class _Header extends GetView<HomeController> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                Obx(() {
-                  final next = controller.nextAudit;
-                  final today = next != null && next.covers(DateTime.now());
-                  return Text(
-                    today
-                        ? 'You are auditing\n${next.company} today'
-                        : 'No field audit today.\nTime to catch up on uploads?',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.92),
-                      fontSize: 17,
-                      height: 1.3,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.2,
-                    ),
-                  );
-                }),
               ],
             ),
           ),
@@ -191,16 +173,6 @@ class _BrandMark extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.2,
                   height: 1.1,
-                ),
-              ),
-              Text(
-                'Field Audit',
-                style: TextStyle(
-                  color: AppColors.amber.withValues(alpha: 0.95),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  height: 1.2,
                 ),
               ),
             ],
@@ -266,12 +238,16 @@ class _HomeMenu extends GetView<HomeController> {
 
       return Column(
         children: [
+          // Only "My Audits" is open for now; the rest are shown but disabled.
           _FeaturedTile(
             icon: Icons.event_note_rounded,
             title: 'Audit Schedule',
-            subtitle: invites == 0 ? 'You are all caught up' : '$invites new invite${invites == 1 ? '' : 's'} to review',
+            subtitle: invites == 0
+                ? 'You are all caught up'
+                : '$invites new invite${invites == 1 ? '' : 's'} to review',
             badge: invites,
             onTap: shell.openSchedule,
+            enabled: false,
           ).entrance(0),
           const SizedBox(height: _gap),
           row(
@@ -281,6 +257,7 @@ class _HomeMenu extends GetView<HomeController> {
               subtitle: latest == null ? 'No updates yet' : 'Updated ${Fmt.relative(latest)}',
               badge: news.length,
               onTap: () => Get.toNamed(Routes.news),
+              enabled: false,
             ),
             _MenuTile(
               icon: Icons.fact_check_rounded,
@@ -296,12 +273,14 @@ class _HomeMenu extends GetView<HomeController> {
               title: 'My Leave / Location',
               subtitle: 'Time off & work place',
               onTap: () => Get.toNamed(Routes.leave),
+              enabled: false,
             ),
             _MenuTile(
               icon: Icons.calendar_month_rounded,
               title: 'My Calendar',
               subtitle: next == null ? 'Nothing scheduled' : 'Next: ${Fmt.weekday(next.start)} ${next.start.day}',
               onTap: shell.openSchedule,
+              enabled: false,
             ),
           ).entrance(2),
         ],
@@ -318,6 +297,7 @@ class _FeaturedTile extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.badge = 0,
+    this.enabled = true,
   });
 
   final IconData icon;
@@ -325,10 +305,11 @@ class _FeaturedTile extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final int badge;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    final tile = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
@@ -347,7 +328,7 @@ class _FeaturedTile extends StatelessWidget {
             ),
           ),
           child: InkWell(
-            onTap: onTap,
+            onTap: enabled ? onTap : null,
             child: Stack(
               children: [
                 const Positioned(right: -24, top: -36, child: _Ring(110, 0.07)),
@@ -392,14 +373,18 @@ class _FeaturedTile extends StatelessWidget {
                       ),
                       if (badge > 0) ...[
                         _CountBadge(badge, color: AppColors.amber, textColor: AppColors.primaryDeep),
-                        const SizedBox(width: 10),
+                        if (enabled) const SizedBox(width: 10),
                       ],
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
-                      ),
+                      if (enabled)
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                        ),
                     ],
                   ),
                 ),
@@ -409,24 +394,65 @@ class _FeaturedTile extends StatelessWidget {
         ),
       ),
     );
+    return enabled ? tile : _Veil(radius: 24, child: tile);
+  }
+}
+
+/// Lays a translucent white sheet over a tile that can't be opened, so it
+/// fades back and the active tiles stand out. The tile's own colours stay.
+class _Veil extends StatelessWidget {
+  const _Veil({required this.radius, required this.child});
+
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      enabled: false,
+      child: Stack(
+        children: [
+          child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(radius),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
 /// Compact grid tile: tinted icon, title and one line of live info.
+/// [enabled] false ignores taps and fades the tile under a white veil.
 class _MenuTile extends StatelessWidget {
-  const _MenuTile({required this.icon, required this.title, required this.subtitle, required this.onTap, this.badge = 0});
+  const _MenuTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.badge = 0,
+    this.enabled = true,
+  });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
   final int badge;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      onTap: onTap,
+    final card = AppCard(
+      onTap: enabled ? onTap : null,
       padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
       child: SizedBox(
         height: 92,
@@ -453,7 +479,12 @@ class _MenuTile extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, letterSpacing: -0.2),
+              // The tile you can open gets the heaviest weight (My Audits).
+              style: TextStyle(
+                fontWeight: enabled ? FontWeight.w800 : FontWeight.w700,
+                fontSize: enabled ? 15.5 : 14.5,
+                letterSpacing: -0.3,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
@@ -466,6 +497,7 @@ class _MenuTile extends StatelessWidget {
         ),
       ),
     );
+    return enabled ? card : _Veil(radius: 22, child: card);
   }
 }
 

@@ -20,10 +20,7 @@ class ProjectUnitsView extends GetView<ProjectUnitsController> {
           onRefresh: controller.load,
           child: CustomScrollView(
             slivers: [
-              PageHeader(
-                title: project.name,
-                subtitle: '${project.auditNo} · ${project.standard}',
-              ),
+              PageHeader(title: project.name, subtitle: '${project.auditNo} · ${project.standard}'),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
@@ -31,10 +28,11 @@ class ProjectUnitsView extends GetView<ProjectUnitsController> {
                     () => PillTabs<UnitType>(
                       values: UnitType.values,
                       selected: controller.type.value,
-                      icon: (t) => t == UnitType.production ? Icons.grass_rounded : Icons.factory_rounded,
+                      expand: true,
+                      icon: (t) => t == UnitType.production ? Icons.grass_rounded : Icons.factory_outlined,
                       label: (t) => t == UnitType.production
-                          ? 'Production units ${controller.productionUnits.length}'
-                          : 'Processing ${controller.processingUnits.length}',
+                          ? 'Production Units (${controller.productionUnits.length})'
+                          : 'Processing Units (${controller.processingUnits.length})',
                       onChanged: (t) => controller.type.value = t,
                     ),
                   ),

@@ -43,6 +43,12 @@ abstract class AuditRepository {
   Future<List<LeaveRequest>> fetchLeaves();
   Future<LeaveRequest> applyLeave(LeaveRequest request);
 
+  /// Tells the backend where the auditor is working today.
+  Future<void> updateWorkLocation(WorkLocation location);
+
   // Sync
   Future<void> uploadPending();
+
+  /// Sends the app's error log to the backend so support can look into problems.
+  Future<void> uploadErrorLog();
 }

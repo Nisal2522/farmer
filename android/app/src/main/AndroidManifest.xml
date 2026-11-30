@@ -8,7 +8,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
-        android:label="CU Farmer"
+        android:label="AuditPad Agri"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

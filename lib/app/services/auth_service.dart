@@ -18,8 +18,8 @@ class NoInternetException implements Exception {
 ///   login must go through Microsoft and needs internet.
 class AuthService extends GetxService {
   static const _mockUser = AppUser(
-    name: 'Kasun Jayasinghe',
-    email: 'kasun.j@example.com',
+    name: 'Kasun Nilanka',
+    email: 'kasun.n@example.com',
     role: 'Field Auditor',
     photoUrl: 'assets/images/sample_user.jpg',
   );

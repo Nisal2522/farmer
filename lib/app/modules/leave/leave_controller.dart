@@ -40,11 +40,16 @@ class LeaveController extends GetxController {
     return (entitlement[type] ?? 0) - used;
   }
 
-  void setWorkLocation(WorkLocation w) {
+  /// Saves the choice on the device first, then sends it to the backend.
+  Future<void> setWorkLocation(WorkLocation w) async {
     workLocation.value = w;
     _box.write('workLocation', w.name);
-    // TODO(api): push the auditor's current work location to the backend.
-    AppSnack.success('Location updated', w.label);
+    try {
+      await _repo.updateWorkLocation(w);
+      AppSnack.success('Location updated', w.label);
+    } catch (_) {
+      AppSnack.info('Saved on this device', '${w.label}. It will be sent when you are back online.');
+    }
   }
 
   Future<void> apply() async {

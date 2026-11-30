@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../core/utils/connectivity.dart';
 import '../../core/widgets/app_snack.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/audit_repository.dart';
@@ -30,6 +31,25 @@ class AuditsController extends GetxController {
   }
 
   int get toUploadCount => projects.where((p) => p.syncState == SyncState.pendingUpload).length;
+
+  final sendingErrors = false.obs;
+
+  /// "Send Errors" → Yes: uploads the error log. Needs internet.
+  Future<void> sendErrorLog() async {
+    if (!await hasInternet()) {
+      AppSnack.error('No internet', 'Connect to the internet to send the error log.');
+      return;
+    }
+    sendingErrors.value = true;
+    try {
+      await _repo.uploadErrorLog();
+      AppSnack.success('Error log sent', 'Thanks. Support will look into it.');
+    } catch (e) {
+      AppSnack.error('Could not send error log', '$e');
+    } finally {
+      sendingErrors.value = false;
+    }
+  }
 
   Future<void> download(AuditProject project) async {
     downloading.add(project.id);

@@ -35,7 +35,7 @@ class AuditsView extends GetView<AuditsController> {
                         children: [
                           // Same size as the other page headers (e.g. News).
                           Text(
-                            'My audits',
+                            'My Audits',
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.2),
                           ),
                           Obx(() {
@@ -52,6 +52,8 @@ class AuditsView extends GetView<AuditsController> {
                         ],
                       ),
                     ),
+                    const _SendErrorsButton(),
+                    const SizedBox(width: 8),
                     Obx(
                       () => controller.sync.isSyncing.value
                           ? const Padding(
@@ -98,6 +100,48 @@ class AuditsView extends GetView<AuditsController> {
         ),
       ),
     );
+  }
+}
+
+/// Outlined "!" button next to upload. Asks whether to send the error log.
+class _SendErrorsButton extends GetView<AuditsController> {
+  const _SendErrorsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Obx(
+      () => controller.sendingErrors.value
+          ? const Padding(
+              padding: EdgeInsets.all(14),
+              child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4)),
+            )
+          : IconButton.outlined(
+              tooltip: 'Send errors',
+              iconSize: 22,
+              style: IconButton.styleFrom(
+                padding: const EdgeInsets.all(11),
+                foregroundColor: scheme.primary,
+                side: BorderSide(color: scheme.primary.withValues(alpha: 0.35), width: 1.4),
+              ),
+              onPressed: () => _confirm(context),
+              icon: const Icon(Icons.error_outline_rounded),
+            ),
+    );
+  }
+
+  Future<void> _confirm(BuildContext context) async {
+    final yes = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Send Errors'),
+        content: const Text('Do you wish to Upload Error Log?'),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: const Text('No')),
+          TextButton(onPressed: () => Get.back(result: true), child: const Text('Yes')),
+        ],
+      ),
+    );
+    if (yes == true) await controller.sendErrorLog();
   }
 }
 

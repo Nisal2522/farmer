@@ -47,6 +47,7 @@ import '../modules/sketch/sketch_view.dart';
 import '../modules/units/project_units_controller.dart';
 import '../modules/units/project_units_view.dart';
 import 'app_routes.dart';
+import 'reload_guard.dart';
 
 class AppPages {
   AppPages._();
@@ -54,7 +55,8 @@ class AppPages {
   /// The app always opens on the Login page after the launch screen.
   static const initial = Routes.login;
 
-  static final pages = <GetPage<dynamic>>[
+  /// Inner pages fall back to Home / Login when opened by a browser refresh.
+  static final List<GetPage<dynamic>> pages = withReloadGuard(<GetPage<dynamic>>[
     GetPage(name: Routes.login, page: () => const LoginView(), binding: BindingsBuilder.put(() => LoginController())),
     GetPage(
       name: Routes.shell,
@@ -69,9 +71,18 @@ class AppPages {
       }),
     ),
     // Sections opened from Home; controllers come from the shell binding above.
-    GetPage(name: Routes.audits, page: () => const SectionPage(child: AuditsView())),
-    GetPage(name: Routes.schedule, page: () => const SectionPage(child: ScheduleView())),
-    GetPage(name: Routes.profile, page: () => const SectionPage(child: ProfileView())),
+    GetPage(
+      name: Routes.audits,
+      page: () => const SectionPage(child: AuditsView()),
+    ),
+    GetPage(
+      name: Routes.schedule,
+      page: () => const SectionPage(child: ScheduleView()),
+    ),
+    GetPage(
+      name: Routes.profile,
+      page: () => const SectionPage(child: ProfileView()),
+    ),
     GetPage(
       name: Routes.projectUnits,
       page: () => const ProjectUnitsView(),
@@ -145,5 +156,5 @@ class AppPages {
       page: () => const LeaveApplyView(),
       binding: BindingsBuilder.put(() => LeaveApplyController()),
     ),
-  ];
+  ]);
 }

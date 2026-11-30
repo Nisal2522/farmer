@@ -6,7 +6,7 @@
 class AppConfig {
   AppConfig._();
 
-  static const appName = 'CU Farmer';
+  static const appName = 'AuditPad Agri';
   static const version = '3.0.0';
 
   static const useMockData = true;

@@ -257,15 +257,6 @@ class _BrandLockup extends StatelessWidget {
               AppConfig.appName,
               style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.2),
             ),
-            Text(
-              'FIELD AUDIT',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.75),
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.4,
-              ),
-            ),
           ],
         ),
       ],

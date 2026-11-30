@@ -130,7 +130,6 @@ class MockAuditRepository implements AuditRepository {
         LandPoint(7.523992, 80.678870),
         LandPoint(7.523901, 80.678012),
       ],
-      comment: 'Boundary walked with the farmer. Eastern edge follows the stream.',
       updatedAt: now.subtract(const Duration(days: 1)),
     );
     _locations[first.id] = GeoPoint(
@@ -374,6 +373,14 @@ class MockAuditRepository implements AuditRepository {
     _leaves.add(request);
     return _delay(request);
   }
+
+  /// Mock: nothing to store server-side; just simulate the network call.
+  @override
+  Future<void> updateWorkLocation(WorkLocation location) => _delay(null);
+
+  /// Mock: simulate sending the error log.
+  @override
+  Future<void> uploadErrorLog() => Future.delayed(const Duration(milliseconds: 1200));
 
   // ---------------------------------------------------------------------------
   // Sync

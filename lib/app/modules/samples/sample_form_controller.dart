@@ -7,7 +7,6 @@ import '../../core/widgets/app_snack.dart';
 import '../../core/widgets/photo_picker.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/audit_repository.dart';
-import '../../data/repositories/mock_data.dart';
 import '../../routes/app_routes.dart';
 import '../../services/sync_service.dart';
 
@@ -16,34 +15,50 @@ class SampleFormController extends GetxController {
   final _sync = Get.find<SyncService>();
   final SubjectRef subject = Get.arguments as SubjectRef;
 
-  // Options (would come from the backend later)
-  final reasons = MockData.sampleReasons;
-  final locations = MockData.sampleLocations;
-  final cropStatuses = MockData.cropStatuses;
-
   final productCtrl = TextEditingController();
+  final reasonCtrl = TextEditingController();
+  final locationCtrl = TextEditingController();
+  final cropStatusCtrl = TextEditingController();
   final techniqueCtrl = TextEditingController();
-  final otherLocationCtrl = TextEditingController();
   final sealCtrls = {for (final k in SampleKind.values) k: TextEditingController()};
 
-  final reason = RxnString();
-  final location = RxnString();
-  final cropStatus = RxnString();
   final mapPng = Rxn<Uint8List>();
   final sealImages = <SampleKind, String>{}.obs;
   final isSaving = false.obs;
+
+  /// Seal parts that must have a seal number.
+  static const requiredSeals = [SampleKind.lab, SampleKind.cu];
+
+  /// Live state for the section chips ("Required", "2/4 filled").
+  final hasProduct = false.obs;
+  final detailsFilled = 0.obs;
+  final hasRequiredSeals = false.obs;
+
+  List<TextEditingController> get detailCtrls => [reasonCtrl, locationCtrl, cropStatusCtrl, techniqueCtrl];
 
   @override
   void onInit() {
     super.onInit();
     if (subject.products.length == 1) productCtrl.text = subject.products.first;
+    productCtrl.addListener(_refresh);
+    for (final c in [...detailCtrls, ...sealCtrls.values]) {
+      c.addListener(_refresh);
+    }
+    _refresh();
+  }
+
+  void _refresh() {
+    hasProduct.value = productCtrl.text.trim().isNotEmpty;
+    detailsFilled.value = detailCtrls.where((c) => c.text.trim().isNotEmpty).length;
+    hasRequiredSeals.value = requiredSeals.every((k) => sealCtrls[k]!.text.trim().isNotEmpty);
   }
 
   @override
   void onClose() {
     productCtrl.dispose();
-    techniqueCtrl.dispose();
-    otherLocationCtrl.dispose();
+    for (final c in detailCtrls) {
+      c.dispose();
+    }
     for (final c in sealCtrls.values) {
       c.dispose();
     }
@@ -65,29 +80,23 @@ class SampleFormController extends GetxController {
     if (path != null) sealImages[kind] = path;
   }
 
+  /// "Add": needs the product name and the Lab and CU seal numbers.
   Future<void> save() async {
     final product = productCtrl.text.trim();
-    final seals = <SampleKind, SealEntry>{
-      for (final k in SampleKind.values)
-        if (sealCtrls[k]!.text.trim().isNotEmpty)
-          k: SealEntry(sealNo: sealCtrls[k]!.text.trim(), imagePath: sealImages[k]),
-    };
-
     final missing = [
-      if (product.isEmpty) 'product',
-      if (reason.value == null) 'reason',
-      if (location.value == null) 'sampling location',
-      if (cropStatus.value == null) 'crop status',
-      if (seals.isEmpty) 'at least one seal number',
+      if (product.isEmpty) 'name of product',
+      for (final k in requiredSeals)
+        if (sealCtrls[k]!.text.trim().isEmpty) '${k.label.toLowerCase()} seal no',
     ];
     if (missing.isNotEmpty) {
       AppSnack.error('Almost there', 'Please add: ${missing.join(', ')}.');
       return;
     }
-
-    final loc = location.value == 'Other' && otherLocationCtrl.text.trim().isNotEmpty
-        ? otherLocationCtrl.text.trim()
-        : location.value!;
+    final seals = <SampleKind, SealEntry>{
+      for (final k in SampleKind.values)
+        if (sealCtrls[k]!.text.trim().isNotEmpty)
+          k: SealEntry(sealNo: sealCtrls[k]!.text.trim(), imagePath: sealImages[k]),
+    };
 
     isSaving.value = true;
     try {
@@ -96,9 +105,9 @@ class SampleFormController extends GetxController {
           id: 'sample${DateTime.now().microsecondsSinceEpoch}',
           subjectId: subject.id,
           product: product,
-          reason: reason.value!,
-          locationDescription: loc,
-          cropStatus: cropStatus.value!,
+          reason: reasonCtrl.text.trim(),
+          locationDescription: locationCtrl.text.trim(),
+          cropStatus: cropStatusCtrl.text.trim(),
           technique: techniqueCtrl.text.trim(),
           mapPng: mapPng.value,
           seals: seals,
@@ -107,7 +116,7 @@ class SampleFormController extends GetxController {
       );
       _sync.enqueue();
       Get.back(result: true);
-      AppSnack.success('Sample recorded', '$product · ${seals.length} sealed part${seals.length == 1 ? '' : 's'}');
+      AppSnack.success('Sample added', product);
     } finally {
       isSaving.value = false;
     }

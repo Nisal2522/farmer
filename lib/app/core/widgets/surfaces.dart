@@ -256,7 +256,11 @@ extension Entrance on Widget {
           .slideY(begin: dy, end: 0, duration: 420.ms, curve: Curves.easeOutCubic);
 }
 
-/// Horizontally scrolling pill tabs with an animated selected state.
+/// Pill tabs with an animated selected state.
+///
+/// By default the pills sit side by side and wrap onto a new line. With
+/// [expand] they share the full width equally (bigger, bolder pills; best for
+/// two or three tabs).
 class PillTabs<T> extends StatelessWidget {
   /// Labels are computed here (not in build) so an enclosing `Obx` tracks
   /// any reactive values they read, e.g. live counts.
@@ -267,6 +271,7 @@ class PillTabs<T> extends StatelessWidget {
     required String Function(T) label,
     required this.onChanged,
     this.icon,
+    this.expand = false,
   }) : _labels = [for (final v in values) label(v)];
 
   final List<T> values;
@@ -274,60 +279,74 @@ class PillTabs<T> extends StatelessWidget {
   final List<String> _labels;
   final IconData? Function(T)? icon;
   final ValueChanged<T> onChanged;
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    if (expand) {
+      return Row(
+        children: [
+          for (final (i, v) in values.indexed) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(child: _pill(context, i, v)),
+          ],
+        ],
+      );
+    }
     // Wraps onto a new line instead of scrolling sideways (easier for everyone).
     return Align(
       alignment: Alignment.centerLeft,
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final (i, v) in values.indexed)
-            Padding(
-              padding: EdgeInsets.zero,
-              child: GestureDetector(
-                onTap: () => onChanged(v),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: v == selected ? scheme.primary : scheme.surface,
-                    borderRadius: BorderRadius.circular(100),
-                    boxShadow: v == selected
-                        ? [
-                            BoxShadow(
-                              color: scheme.primary.withValues(alpha: 0.3),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ]
-                        : softShadow(context),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (icon?.call(v) case final IconData i) ...[
-                        Icon(i, size: 16, color: v == selected ? scheme.onPrimary : scheme.onSurfaceVariant),
-                        const SizedBox(width: 6),
-                      ],
-                      Text(
-                        _labels[i],
-                        style: TextStyle(
-                          color: v == selected ? scheme.onPrimary : scheme.onSurface,
-                          fontWeight: v == selected ? FontWeight.w700 : FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+      child: Wrap(spacing: 8, runSpacing: 8, children: [for (final (i, v) in values.indexed) _pill(context, i, v)]),
+    );
+  }
+
+  Widget _pill(BuildContext context, int i, T v) {
+    final scheme = Theme.of(context).colorScheme;
+    final on = v == selected;
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon?.call(v) case final IconData ic) ...[
+          Icon(
+            ic,
+            size: expand ? 18 : 16,
+            color: on ? scheme.onPrimary : (expand ? scheme.primary : scheme.onSurfaceVariant),
+          ),
+          SizedBox(width: expand ? 8 : 6),
         ],
+        Text(
+          _labels[i],
+          maxLines: 1,
+          style: TextStyle(
+            color: on ? scheme.onPrimary : scheme.onSurface,
+            fontWeight: expand ? FontWeight.w800 : (on ? FontWeight.w700 : FontWeight.w600),
+            fontSize: expand ? 14 : 13,
+            letterSpacing: expand ? -0.2 : null,
+          ),
+        ),
+      ],
+    );
+    return GestureDetector(
+      onTap: () => onChanged(v),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        padding: expand
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 14)
+            : const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: on ? scheme.primary : scheme.surface,
+          borderRadius: BorderRadius.circular(100),
+          boxShadow: on
+              ? [BoxShadow(color: scheme.primary.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))]
+              : softShadow(context),
+        ),
+        // Full-width pills: centre the label and shrink it on very narrow screens.
+        child: expand
+            ? Center(
+                child: FittedBox(fit: BoxFit.scaleDown, child: content),
+              )
+            : content,
       ),
     );
   }

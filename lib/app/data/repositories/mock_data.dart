@@ -151,7 +151,9 @@ class MockData {
                 isNew: _rnd.nextDouble() < 0.08,
                 isChanged: changed,
                 isAudited: _rnd.nextDouble() < 0.22,
-                isSelected: _rnd.nextDouble() < 0.12,
+                // Every farmer starts selected (red star). The random draw stays
+                // so the rest of the seeded sample data does not shift.
+                isSelected: _rnd.nextDouble() >= 0,
               ),
             );
           }
@@ -183,13 +185,13 @@ class MockData {
     final out = <FieldChange>[
       FieldChange(
         section: 'Basic details',
-        label: 'Total area (ha)',
-        previous: prevArea.toStringAsFixed(2),
-        current: area.toStringAsFixed(2),
+        label: 'Total area',
+        previous: prevArea.toStringAsFixed(3),
+        current: area.toStringAsFixed(3),
       ),
       FieldChange(
         section: 'Basic details',
-        label: 'USDA harvest status',
+        label: 'USDA harvest',
         previous: changed && _rnd.nextBool() ? 'IC 1' : 'ORG',
         current: 'ORG',
       ),
@@ -201,12 +203,13 @@ class MockData {
       final yieldBefore = changed && _rnd.nextBool()
           ? (c.estYield * (0.7 + _rnd.nextDouble() * 0.5)).roundToDouble()
           : c.estYield;
+      final seasons = 1 + _rnd.nextInt(5);
+      final seasonsBefore = changed && _rnd.nextBool() ? max(0, seasons - 1 - _rnd.nextInt(2)) : seasons;
       out
         ..add(FieldChange(section: c.name, label: 'No. of plants', previous: n(plantsBefore), current: n(c.plants)))
-        ..add(
-          FieldChange(section: c.name, label: 'Est. yield (kg/yr)', previous: n(yieldBefore), current: n(c.estYield)),
-        )
-        ..add(FieldChange(section: c.name, label: 'Real yield (kg/yr)', previous: '0', current: n(c.realYield)));
+        ..add(FieldChange(section: c.name, label: 'Est. yield', previous: n(yieldBefore), current: n(c.estYield)))
+        ..add(FieldChange(section: c.name, label: 'Real yield', previous: '0', current: n(c.realYield)))
+        ..add(FieldChange(section: c.name, label: 'No. of seasons', previous: '$seasonsBefore', current: '$seasons'));
     }
     return out;
   }

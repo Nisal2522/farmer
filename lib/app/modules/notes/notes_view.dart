@@ -32,6 +32,7 @@ class NotesView extends GetView<NotesController> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: PillTabs<NoteType?>(
+                    expand: true,
                     values: const [null, NoteType.general, NoteType.nonConformity],
                     selected: controller.typeFilter.value,
                     label: (t) => '${t?.label ?? 'All'} ${controller.count(t)}',

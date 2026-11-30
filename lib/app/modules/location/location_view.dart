@@ -188,7 +188,9 @@ class _MarkLandCard extends GetView<LocationController> {
                     ? const LoadingView()
                     : Stack(
                         children: [
-                          Positioned.fill(child: _MapPreview(land: land, start: controller.point.value)),
+                          Positioned.fill(
+                            child: _MapPreview(land: land, start: controller.point.value),
+                          ),
                           // The whole map opens the editor.
                           Positioned.fill(
                             child: Material(
@@ -362,16 +364,16 @@ class _InfoChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-      ),
+      decoration: BoxDecoration(color: scheme.primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 15, color: scheme.primary),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: scheme.onSurface)),
+          Text(
+            label,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: scheme.onSurface),
+          ),
         ],
       ),
     );
@@ -394,7 +396,10 @@ class _ImagesSection extends GetView<LocationController> {
         icon: Icons.photo_library_outlined,
         trailing: images.isEmpty
             ? null
-            : Text('${images.length}', style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
+            : Text(
+                '${images.length}',
+                style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w700),
+              ),
         child: Wrap(
           spacing: 10,
           runSpacing: 10,

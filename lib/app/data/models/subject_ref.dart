@@ -12,6 +12,7 @@ class SubjectRef {
     required this.subtitle,
     required this.type,
     this.products = const [],
+    this.areaHa,
   });
 
   final String id;
@@ -20,12 +21,16 @@ class SubjectRef {
   final UnitType type;
   final List<String> products;
 
+  /// Registered land size in hectares (farmers only).
+  final double? areaHa;
+
   factory SubjectRef.farmer(Farmer f) => SubjectRef(
     id: f.id,
     name: f.name,
     subtitle: '${f.code} · Plot ${f.plot}',
     type: UnitType.production,
     products: f.crops.map((c) => c.name).toList(),
+    areaHa: f.totalAreaHa,
   );
 
   factory SubjectRef.processing(ProcessingUnit u) =>

@@ -87,11 +87,60 @@ class ActionTile extends StatelessWidget {
   }
 }
 
+/// Centred workspace card: green icon on top, bold title and a one-line
+/// caption underneath. Used in the farmer workspace.
+class CenteredActionTile extends StatelessWidget {
+  const CenteredActionTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconBadge(icon, size: 40),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: -0.2),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Two-column grid of [ActionTile]s.
 class ActionGrid extends StatelessWidget {
-  const ActionGrid({super.key, required this.children});
+  const ActionGrid({super.key, required this.children, this.childAspectRatio = 1.32});
 
   final List<Widget> children;
+  final double childAspectRatio;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +151,7 @@ class ActionGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 12,
       crossAxisSpacing: 12,
-      childAspectRatio: 1.32,
+      childAspectRatio: childAspectRatio,
       children: children,
     );
   }

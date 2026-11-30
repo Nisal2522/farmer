@@ -29,6 +29,7 @@ class FarmerDetailsView extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               sliver: SliverList.list(
                 children: [
+                  _ProfileCard(f).entrance(0),
                   const _Title('Basic details', Icons.person_rounded),
                   GroupedSection(children: [row('CUID', f.cuid), row('Farmer name', f.name), row('Address', f.address)])
                       .entrance(0),
@@ -82,6 +83,89 @@ class FarmerDetailsView extends StatelessWidget {
             const SliverToBoxAdapter(child: SizedBox(height: 40)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Card at the top of the details: farmer avatar (green tile with a camera
+/// mark), name, and code · unit · plot underneath.
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard(this.f);
+
+  final Farmer f;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: softShadow(context),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 62,
+            height: 62,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.primaryBright, AppColors.primaryDeep],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(Icons.assignment_ind_rounded, color: Colors.white, size: 30),
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryDeep,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: scheme.surface, width: 2),
+                    ),
+                    child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  f.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.2),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${f.code} · ${f.unitCode} · Plot ${f.plot}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

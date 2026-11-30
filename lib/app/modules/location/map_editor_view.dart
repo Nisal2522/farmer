@@ -111,11 +111,22 @@ class MapEditorView extends GetView<MapEditorController> {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
                                   ),
-                                  Text(
-                                    'Tap the map at each corner of the land',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+                                  if (args.subject.areaHa case final ha?)
+                                    Text(
+                                      'Registered · Ha: ${ha.toStringAsFixed(2)}  Ac: ${(ha * 2.47105).toStringAsFixed(2)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12),
+                                    ),
+                                  Obx(
+                                    () => Text(
+                                      controller.walkMode.value
+                                          ? 'Walk to each corner and press the GPS button'
+                                          : 'Tap the map at each corner of the land',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -184,16 +195,16 @@ class _BottomPanel extends GetView<MapEditorController> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          ok ? '${controller.areaHa.toStringAsFixed(2)} ha' : '— ha',
+                          '${(ok ? controller.areaHa : 0).toStringAsFixed(2)} ha',
                           style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8),
                         ),
-                        Text(
-                          n == 0
-                              ? 'No corners yet'
-                              : ok
-                              ? '$n corners'
-                              : '$n corner${n == 1 ? '' : 's'} · add ${3 - n} more',
-                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text('$n corner${n == 1 ? '' : 's'}', style: TextStyle(color: scheme.onSurfaceVariant)),
+                            const SizedBox(width: 10),
+                            const _ModeToggle(),
+                          ],
                         ),
                       ],
                     ),
@@ -208,42 +219,86 @@ class _BottomPanel extends GetView<MapEditorController> {
                 ],
               ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 52,
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                        onPressed: controller.isLocating.value ? null : controller.addMyPosition,
-                        icon: const Icon(Icons.add_location_alt_rounded),
-                        label: const Text('Add my position'),
-                      ),
-                    ),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: SizedBox(
-                      height: 52,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                        onPressed: ok ? controller.done : null,
-                        icon: const Icon(Icons.check_rounded),
-                        label: const Text('Done'),
-                      ),
-                    ),
-                  ),
-                ],
+                  onPressed: ok ? controller.done : null,
+                  icon: const Icon(Icons.check_rounded),
+                  label: const Text('Done'),
+                ),
               ),
             ],
           );
         }),
       ),
     );
+  }
+}
+
+/// Small two-part switch: tap-the-map mode, or walk mode (adds your GPS
+/// position as a corner each time you press it).
+class _ModeToggle extends GetView<MapEditorController> {
+  const _ModeToggle();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget part({
+      required IconData icon,
+      required bool on,
+      required String tip,
+      required VoidCallback onTap,
+      bool busy = false,
+    }) => Tooltip(
+      message: tip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: 34,
+          height: 28,
+          decoration: BoxDecoration(
+            color: on ? scheme.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: busy
+              ? Padding(
+                  padding: const EdgeInsets.all(7),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: on ? scheme.onPrimary : scheme.primary),
+                )
+              : Icon(icon, size: 17, color: on ? scheme.onPrimary : scheme.primary),
+        ),
+      ),
+    );
+    return Obx(() {
+      final walk = controller.walkMode.value;
+      return Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            part(icon: Icons.touch_app_rounded, on: !walk, tip: 'Tap the map', onTap: controller.useTapMode),
+            part(
+              icon: Icons.add_location_alt_rounded,
+              on: walk,
+              tip: 'Add my position',
+              busy: controller.isLocating.value,
+              onTap: controller.useWalkMode,
+            ),
+          ],
+        ),
+      );
+    });
   }
 }
 

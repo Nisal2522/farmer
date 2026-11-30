@@ -218,18 +218,20 @@ class GlassChip extends StatelessWidget {
   }
 }
 
-/// Number + label used in page summary rows.
+/// Number + label used in page summary rows. [end] aligns it to the right
+/// edge (e.g. the last stat in a row sits in the right corner).
 class HeaderStat extends StatelessWidget {
-  const HeaderStat(this.value, this.label, {super.key});
+  const HeaderStat(this.value, this.label, {super.key, this.end = false});
 
   final String value;
   final String label;
+  final bool end;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),

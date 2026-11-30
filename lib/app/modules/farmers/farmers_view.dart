@@ -19,10 +19,7 @@ class FarmersView extends GetView<FarmersController> {
         onRefresh: controller.load,
         child: CustomScrollView(
           slivers: [
-            PageHeader(
-              title: 'Unit ${controller.unit.code}',
-              subtitle: controller.project.name,
-            ),
+            PageHeader(title: 'Unit ${controller.unit.code}', subtitle: controller.project.name),
             SliverPersistentHeader(pinned: true, delegate: _SearchBarDelegate(controller)),
             Obx(() {
               if (controller.isLoading.value) {
@@ -64,10 +61,12 @@ class _SearchBarDelegate extends SliverPersistentHeaderDelegate {
 
   final FarmersController controller;
 
+  static const double _extent = 12 + 56 + 10 + _FilterBar.height + 10;
+
   @override
-  double get minExtent => 150;
+  double get minExtent => _extent;
   @override
-  double get maxExtent => 150;
+  double get maxExtent => _extent;
 
   @override
   bool shouldRebuild(covariant _SearchBarDelegate old) => false;
@@ -96,151 +95,74 @@ class _SearchBarDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
-/// Filters without sideways scrolling: three big main choices plus "More",
-/// which opens a sheet with the rest. Large text and touch targets.
+/// All filters at once, no "More" sheet: two rows of three outlined buttons,
+/// each with its count, e.g. "All (25)". The selected one is filled green.
 class _FilterBar extends StatelessWidget {
   const _FilterBar(this.controller);
 
   final FarmersController controller;
 
-  static const _main = [FarmerFilter.all, FarmerFilter.pending, FarmerFilter.audited];
+  static const _rows = [
+    [FarmerFilter.all, FarmerFilter.isNew, FarmerFilter.changed],
+    [FarmerFilter.audited, FarmerFilter.selected, FarmerFilter.samples],
+  ];
+
+  static const double rowHeight = 42;
+  static const double gap = 6;
+
+  /// Total height of the bar, used by the pinned header.
+  static const double height = gap * 3 + rowHeight * 2;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Obx(() {
       final selected = controller.filter.value;
-      final extra = _main.contains(selected) ? null : selected;
       return Container(
-        height: 62,
-        padding: const EdgeInsets.all(4),
+        height: height,
+        padding: const EdgeInsets.all(gap),
         decoration: BoxDecoration(
           color: scheme.surface,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           boxShadow: softShadow(context),
         ),
-        child: Row(
+        child: Column(
           children: [
-            for (final f in _main)
-              _Segment(
-                label: f.label,
-                count: controller.count(f),
-                selected: selected == f,
-                onTap: () => controller.filter.value = f,
+            for (final (r, row) in _rows.indexed) ...[
+              if (r > 0) const SizedBox(height: gap),
+              SizedBox(
+                height: rowHeight,
+                child: Row(
+                  children: [
+                    for (final (i, f) in row.indexed) ...[
+                      if (i > 0) const SizedBox(width: gap),
+                      _Segment(
+                        label: '${f.label} (${controller.count(f)})',
+                        selected: selected == f,
+                        onTap: () => controller.filter.value = f,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            _Segment(
-              label: extra?.label ?? 'More',
-              count: extra == null ? null : controller.count(extra),
-              selected: extra != null,
-              trailing: Icons.expand_more_rounded,
-              onTap: () => _showMore(context),
-            ),
+            ],
           ],
         ),
       );
     });
   }
-
-  void _showMore(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    const more = [
-      (FarmerFilter.changed, Icons.edit_note_rounded),
-      (FarmerFilter.isNew, Icons.fiber_new_rounded),
-      (FarmerFilter.selected, Icons.star_rounded),
-      (FarmerFilter.samples, Icons.science_rounded),
-    ];
-    Get.bottomSheet(
-      SafeArea(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 5,
-                  decoration: BoxDecoration(color: scheme.outlineVariant, borderRadius: BorderRadius.circular(3)),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(4, 16, 4, 8),
-                child: Text('Show farmers', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              ),
-              for (final (f, icon) in more)
-                Obx(() {
-                  final on = controller.filter.value == f;
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Material(
-                      color: on ? scheme.primary.withValues(alpha: 0.10) : scheme.onSurface.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(18),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
-                        onTap: () {
-                          controller.filter.value = f;
-                          Get.back();
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: on ? scheme.primary : scheme.primary.withValues(alpha: 0.10),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Icon(icon, color: on ? scheme.onPrimary : scheme.primary),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Text(f.label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                              ),
-                              Text(
-                                '${controller.count(f)}',
-                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: scheme.primary),
-                              ),
-                              const SizedBox(width: 10),
-                              Icon(
-                                on ? Icons.check_circle_rounded : Icons.circle_outlined,
-                                color: on ? scheme.primary : scheme.outlineVariant,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-            ],
-          ),
-        ),
-      ),
-      isScrollControlled: true,
-    );
-  }
 }
 
 class _Segment extends StatelessWidget {
-  const _Segment({required this.label, required this.selected, required this.onTap, this.count, this.trailing});
+  const _Segment({required this.label, required this.selected, required this.onTap});
 
   final String label;
-  final int? count;
   final bool selected;
-  final IconData? trailing;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fg = selected ? scheme.onPrimary : scheme.onSurface;
     return Expanded(
       child: Semantics(
         button: true,
@@ -251,37 +173,24 @@ class _Segment extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(
-              color: selected ? scheme.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
+              color: selected ? scheme.primary : scheme.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: selected ? scheme.primary : scheme.outlineVariant, width: 1.2),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg),
-                      ),
-                    ),
-                    if (trailing != null) Icon(trailing, size: 18, color: fg),
-                  ],
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? scheme.onPrimary : scheme.onSurface,
                 ),
-                if (count != null)
-                  Text(
-                    '$count',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: selected ? scheme.onPrimary.withValues(alpha: 0.85) : scheme.primary,
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         ),
@@ -353,15 +262,23 @@ class _FarmerRow extends GetView<FarmersController> {
               ],
             ),
           ),
+          // Red star in a soft red circle: filled when selected, outline when not.
           IconButton(
             onPressed: () => controller.toggleStar(farmer),
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.danger.withValues(alpha: farmer.isSelected ? 0.10 : 0.05),
+              fixedSize: const Size(36, 36),
+              minimumSize: const Size(36, 36),
+              padding: EdgeInsets.zero,
+            ),
             icon: AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
               transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
               child: Icon(
                 farmer.isSelected ? Icons.star_rounded : Icons.star_outline_rounded,
                 key: ValueKey(farmer.isSelected),
-                color: farmer.isSelected ? AppColors.warning : scheme.outline,
+                size: 22,
+                color: farmer.isSelected ? AppColors.danger : AppColors.danger.withValues(alpha: 0.55),
               ),
             ),
           ),

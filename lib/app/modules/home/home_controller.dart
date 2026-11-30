@@ -36,7 +36,10 @@ class HomeController extends GetxController {
     }
   }
 
-  String get firstName => (auth.user.value?.name ?? 'Auditor').split(' ').first;
+  String get firstName => fullName.split(' ').first;
+
+  /// Full name for the Home greeting, e.g. "Kasun Nilanka".
+  String get fullName => auth.user.value?.name ?? 'Auditor';
 
   List<AuditProject> get activeProjects => projects.where((p) => p.isDownloaded).toList();
 

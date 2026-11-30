@@ -7,6 +7,7 @@ import 'package:get_storage/get_storage.dart';
 import 'app/core/config/app_config.dart';
 import 'app/core/theme/app_colors.dart';
 import 'app/core/theme/app_theme.dart';
+import 'app/core/widgets/web_phone_frame.dart';
 import 'app/core/widgets/web_safe_area.dart';
 import 'app/data/providers/api_client.dart';
 import 'app/data/repositories/audit_repository.dart';
@@ -54,7 +55,8 @@ class CuFarmerApp extends StatelessWidget {
       title: AppConfig.appName,
       // Web: initial browser theme-color (status bar), matches the login hero.
       color: AppColors.statusBarLogin,
-      builder: (context, child) => WebSafeArea(child: child ?? const SizedBox.shrink()),
+      // Web on a desktop browser: show the app inside a phone frame.
+      builder: (context, child) => WebPhoneFrame(child: WebSafeArea(child: child ?? const SizedBox.shrink())),
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
