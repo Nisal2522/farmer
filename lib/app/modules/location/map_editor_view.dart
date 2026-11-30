@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
 
+import '../../core/widgets/area_comparison.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/satellite_map.dart';
 import '../../data/models/models.dart';
@@ -198,6 +199,17 @@ class _BottomPanel extends GetView<MapEditorController> {
                           '${(ok ? controller.areaHa : 0).toStringAsFixed(2)} ha',
                           style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8),
                         ),
+                        // Live check against the farmer list size once the land is closed.
+                        if (ok && controller.args.subject.areaHa != null) ...[
+                          const SizedBox(height: 4),
+                          AreaComparison(
+                            compact: true,
+                            check: AreaCheck(
+                              mappedHa: controller.areaHa,
+                              registeredHa: controller.args.subject.areaHa!,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 4),
                         Row(
                           children: [

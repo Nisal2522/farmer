@@ -55,6 +55,7 @@ class _NoteEditorViewState extends State<NoteEditorView> {
                 PageHeader(
                   title: 'Add New Audit',
                   subtitle: _controller.category,
+                  subtitleSize: 16,
                   actions: [
                     TextButton(
                       onPressed: _controller.changeCategory,

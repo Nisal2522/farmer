@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/area_comparison.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/photo_picker.dart';
@@ -204,7 +205,7 @@ class _MarkLandCard extends GetView<LocationController> {
                               top: 10,
                               child: _MapChip(
                                 icon: Icons.straighten_rounded,
-                                label: '${land.areaHa.toStringAsFixed(2)} ha',
+                                label: '${land.areaHa.toStringAsFixed(2)} ha mapped',
                                 strong: true,
                               ),
                             ),
@@ -233,6 +234,13 @@ class _MarkLandCard extends GetView<LocationController> {
               ),
             ),
             if (marked) ...[
+              // Mapped size vs the size in the farmer list.
+              if (controller.subject.areaHa case final registered?) ...[
+                const SizedBox(height: 12),
+                AreaComparison(
+                  check: AreaCheck(mappedHa: land.areaHa, registeredHa: registered),
+                ),
+              ],
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,

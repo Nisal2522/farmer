@@ -168,7 +168,9 @@ class _OspViewState extends State<OspView> {
       slivers: [
         PageHeader(
           title: 'OSP View',
-          subtitle: '${cards.length} sections',
+          subtitle: _ospController.sectionName,
+          subtitleSize: 15,
+          subtitleMaxLines: 2,
           actions: [
             if (cards.isNotEmpty)
               IconButton(
@@ -222,7 +224,7 @@ class _OspViewState extends State<OspView> {
         AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          toolbarHeight: 64,
+          toolbarHeight: 82,
           titleSpacing: 0,
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,11 +241,13 @@ class _OspViewState extends State<OspView> {
               ),
               const SizedBox(height: 2),
               Text(
-                '${cards.length} sections',
+                _ospController.sectionName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: scheme.onSurfaceVariant,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

@@ -12,6 +12,9 @@ class OspController extends GetxController {
   final selectedCardIndex = (-1).obs;
   final isSplitView = false.obs;
 
+  /// OSP section shown under the page title (sample value until the API sends it).
+  final sectionName = '139235 • v3 04 Storage and Inventory Management';
+
   @override
   void onInit() {
     super.onInit();

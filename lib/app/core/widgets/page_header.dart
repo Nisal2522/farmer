@@ -7,10 +7,24 @@ import '../theme/system_ui.dart';
 /// An optional [bottom] summary (stats, chips, progress) is shown in a green
 /// card just below the bar.
 class PageHeader extends StatelessWidget {
-  const PageHeader({super.key, required this.title, this.subtitle, this.bottom, this.actions});
+  const PageHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.bottom,
+    this.actions,
+    this.subtitleSize = 12.5,
+    this.subtitleMaxLines = 1,
+  });
 
   final String title;
   final String? subtitle;
+
+  /// Font size of the subtitle line (bigger where it carries key info).
+  final double subtitleSize;
+
+  /// Lines the subtitle may wrap onto; the bar grows to fit two.
+  final int subtitleMaxLines;
   final Widget? bottom;
   final List<Widget>? actions;
 
@@ -23,7 +37,7 @@ class PageHeader extends StatelessWidget {
       slivers: [
         SliverAppBar(
           pinned: true,
-          toolbarHeight: 64,
+          toolbarHeight: subtitleMaxLines > 1 ? 82 : 64,
           titleSpacing: 0,
           backgroundColor: theme.scaffoldBackgroundColor,
           surfaceTintColor: Colors.transparent,
@@ -48,9 +62,13 @@ class PageHeader extends StatelessWidget {
                     if (subtitle != null)
                       Text(
                         subtitle!,
-                        maxLines: 1,
+                        maxLines: subtitleMaxLines,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: scheme.onSurfaceVariant),
+                        style: TextStyle(
+                          fontSize: subtitleSize,
+                          fontWeight: subtitleSize > 12.5 ? FontWeight.w600 : FontWeight.w500,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                   ],
                 ),
