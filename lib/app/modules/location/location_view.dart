@@ -6,14 +6,13 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/area_comparison.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/page_header.dart';
-import '../../core/widgets/photo_picker.dart';
 import '../../core/widgets/satellite_map.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/models.dart';
 import 'location_controller.dart';
 
 /// Point location: who is being audited, the marked land on a satellite map,
-/// a comment and photos.
+/// and a comment.
 class LocationView extends GetView<LocationController> {
   const LocationView({super.key});
 
@@ -44,8 +43,6 @@ class LocationView extends GetView<LocationController> {
                       decoration: const InputDecoration(hintText: 'Add a note about this land (optional)'),
                     ),
                   ).entrance(2),
-                  const SizedBox(height: 14),
-                  const _ImagesSection().entrance(3),
                 ],
               ),
             ),
@@ -385,91 +382,5 @@ class _InfoChip extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// Thumbnails plus an "Add image" tile.
-class _ImagesSection extends GetView<LocationController> {
-  const _ImagesSection();
-
-  static const _tile = 96.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Obx(() {
-      final images = controller.land.value.imagePaths;
-      return _Section(
-        title: 'Images',
-        icon: Icons.photo_library_outlined,
-        trailing: images.isEmpty
-            ? null
-            : Text(
-                '${images.length}',
-                style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w700),
-              ),
-        child: Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final path in images)
-              SizedBox.square(
-                dimension: _tile,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: GestureDetector(onTap: () => PhotoPicker.preview(path), child: LocalImage(path)),
-                      ),
-                    ),
-                    Positioned(
-                      right: 4,
-                      top: 4,
-                      child: Material(
-                        color: Colors.black54,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => controller.removeImage(path),
-                          child: const Padding(
-                            padding: EdgeInsets.all(4),
-                            child: Icon(Icons.close_rounded, color: Colors.white, size: 16),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            SizedBox.square(
-              dimension: _tile,
-              child: Material(
-                color: scheme.primary.withValues(alpha: 0.06),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: scheme.primary.withValues(alpha: 0.25), width: 1.2),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: controller.addImage,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.add_photo_alternate_rounded, color: scheme.primary, size: 30),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Add image',
-                        style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700, fontSize: 12.5),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    });
   }
 }

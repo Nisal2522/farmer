@@ -55,27 +55,17 @@ class LoginView extends GetView<LoginController> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const _BrandLockup().animate().fadeIn(duration: 300.ms),
-                            const Spacer(),
-                            const Text(
-                              'Field audits,\nsimplified.',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 32,
-                                height: 1.12,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.8,
-                                shadows: [Shadow(color: Color(0x55000000), blurRadius: 16)],
+                            const SizedBox(height: 12),
+                            // Shrinks the copy on short screens instead of overflowing.
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, box) => FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.bottomLeft,
+                                  child: SizedBox(width: box.maxWidth, child: const _HeroCopy()),
+                                ),
                               ),
-                            ).animate().fadeIn(delay: 80.ms, duration: 350.ms).slideY(begin: 0.2, end: 0),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Plan inspections, record evidence and sync your work, even without signal.',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                fontSize: 14.5,
-                                height: 1.4,
-                              ),
-                            ).animate().fadeIn(delay: 120.ms, duration: 350.ms),
+                            ).animate().fadeIn(delay: 80.ms, duration: 350.ms).slideY(begin: 0.12, end: 0),
                           ],
                         ),
                       ),
@@ -223,6 +213,68 @@ class _MicrosoftLogo extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Hero copy: a small ARS tag, a bold white headline, an italic mint line,
+/// then a short description. Scales down to fit shorter screens.
+class _HeroCopy extends StatelessWidget {
+  const _HeroCopy();
+
+  static const _shadow = [Shadow(color: Color(0x55000000), blurRadius: 16)];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+          ),
+          child: const Text(
+            'ARS',
+            style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 2),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Your Digital Audit Workspace.',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 30,
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.8,
+            shadows: _shadow,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'One platform. Complete visibility.',
+          style: TextStyle(
+            color: AppColors.mint,
+            fontSize: 22,
+            height: 1.15,
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.4,
+            shadows: _shadow,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'ARS is a centralised digital platform designed to simplify audit management, '
+          'documentation and reporting. Manage audit activities, track progress and keep '
+          'your workflows organized, all from one place.',
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13.5, height: 1.45),
+        ),
+      ],
     );
   }
 }

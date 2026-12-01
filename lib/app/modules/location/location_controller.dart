@@ -3,13 +3,12 @@ import 'package:get/get.dart';
 
 import '../../core/utils/gps.dart';
 import '../../core/widgets/app_snack.dart';
-import '../../core/widgets/photo_picker.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/audit_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../services/sync_service.dart';
 
-/// Point location: mark the land boundary on a map, add a comment and photos.
+/// Point location: mark the land boundary on a map, add a comment.
 class LocationController extends GetxController {
   final _repo = Get.find<AuditRepository>();
   final _sync = Get.find<SyncService>();
@@ -55,16 +54,6 @@ class LocationController extends GetxController {
     }
   }
 
-  Future<void> addImage() async {
-    final path = await PhotoPicker.pick();
-    if (path == null) return;
-    land.value = land.value.copyWith(imagePaths: [...land.value.imagePaths, path]);
-  }
-
-  void removeImage(String path) {
-    land.value = land.value.copyWith(imagePaths: land.value.imagePaths.where((p) => p != path).toList());
-  }
-
   Future<void> save() async {
     if (isSaving.value) return;
     isSaving.value = true;
@@ -86,7 +75,7 @@ class LocationController extends GetxController {
       Get.back();
       AppSnack.success(
         'Location saved',
-        record.hasBoundary ? '${record.areaHa.toStringAsFixed(2)} ha marked' : 'Comment and photos saved',
+        record.hasBoundary ? '${record.areaHa.toStringAsFixed(2)} ha marked' : 'Comment saved',
       );
     } catch (e) {
       AppSnack.error('Could not save', '$e');
